@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AirMon — Stație Portabilă</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #080c14;
+  --card: #0f1521;
+  --card2: #141c2e;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --green: #00e5a0;
+  --blue: #3b9eff;
+  --orange: #ff8c42;
+  --red: #ff4d6d;
+  --yellow: #ffd166;
+  --text: #f0f4ff;
+  --text2: #6b7fa3;
+  --text3: #3a4a6a;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+  height: 100%;
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ===== SCREENS ===== */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  transform: translateX(30px);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+}
+
+.screen.slide-back {
+  transform: translateX(-30px);
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 0; }
+
+/* ===== STATUS BAR ===== */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px 0;
+  flex-shrink: 0;
+}
+
+.status-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--green);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity:1; }
+  50% { opacity:0.3; }
+}
+
+/* ===== BACK BUTTON ===== */
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px 0;
+  color: var(--text2);
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.back-btn:active { opacity: 0.6; }
+
+/* ===== MAIN SCREEN ===== */
+#screenMain {
+  padding-bottom: 24px;
+}
+
+/* Hero section */
+.hero {
+  padding: 20px 20px 0;
+  flex-shrink: 0;
+}
+
+.hero-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text3);
+  margin-bottom: 6px;
+}
+
+.hero-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.hero-location-text {
+  font-size: 14px;
+  color: var(--text2);
+  font-weight: 500;
+}
+
+/* Air quality hero */
+.aqi-hero {
+  background: linear-gradient(135deg, #0f1521 0%, #141c2e 100%);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 24px;
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.3s;
+}
+
+.aqi-hero:active { transform: scale(0.98); }
+
+.aqi-hero::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent);
+  opacity: 0.6;
+}
+
+.aqi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.aqi-label {
+  font-size: 11px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.aqi-arrow {
+  color: var(--text3);
+  font-size: 18px;
+}
+
+.aqi-big {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 42px;
+  line-height: 1;
+  margin-bottom: 4px;
+  transition: color 0.5s;
+}
+
+.aqi-desc {
+  font-size: 14px;
+  color: var(--text2);
+  margin-bottom: 18px;
+}
+
+.aqi-progress {
+  background: rgba(255,255,255,0.06);
+  border-radius: 4px;
+  height: 4px;
+  overflow: hidden;
+}
+
+.aqi-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease, background 0.5s;
+}
+
+/* Metrics row */
+.metrics-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 20px;
+  margin-bottom: 10px;
+}
+
+.metric-tile {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px 16px;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.metric-tile:active { transform: scale(0.97); }
+
+.metric-tile::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.metric-tile.temp-tile::before { background: var(--orange); }
+.metric-tile.hum-tile::before  { background: var(--blue); }
+
+.metric-tile:hover::before { opacity: 1; }
+
+.tile-icon {
+  font-size: 22px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.tile-label {
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 4px;
+}
+
+.tile-value {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.tile-unit {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text2);
+  margin-left: 2px;
+}
+
+.tile-sub {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.tile-tap {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  font-size: 10px;
+  color: var(--text3);
+}
+
+/* Battery row */
+.battery-row {
+  margin: 0 20px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bat-icon { font-size: 20px; }
+
+.bat-info { flex: 1; }
+
+.bat-label {
+  font-size: 10px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.bat-value {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+  transition: color 0.3s;
+}
+
+.bat-bar-wrap { flex: 2; }
+
+.bat-bar-bg {
+  background: rgba(255,255,255,0.06);
+  border-radius: 4px;
+  height: 6px;
+  overflow: hidden;
+}
+
+.bat-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease, background 0.5s;
+}
+
+/* History button */
+.history-btn {
+  margin: 0 20px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.history-btn:active { transform: scale(0.98); border-color: var(--border2); }
+
+.history-btn-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-btn-icon { font-size: 20px; }
+
+.history-btn-text .label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.history-btn-text .sub {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 2px;
+}
+
+.history-btn-arrow {
+  color: var(--text3);
+  font-size: 16px;
+}
+
+/* Refresh */
+.refresh-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 20px;
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ===== DETAIL SCREEN ===== */
+.detail-content {
+  padding: 0 20px 24px;
+  flex: 1;
+}
+
+.detail-hero {
+  margin-bottom: 24px;
+}
+
+.detail-big-value {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.detail-unit {
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--text2);
+}
+
+.detail-status {
+  font-size: 14px;
+  color: var(--text2);
+  margin-bottom: 4px;
+}
+
+.detail-updated {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Chart card */
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+.chart-card-title {
+  font-size: 11px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 16px;
+}
+
+.chart-wrap {
+  position: relative;
+  height: 180px;
+}
+
+/* Stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.stat-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 12px;
+  text-align: center;
+}
+
+.stat-box .s-label {
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 6px;
+}
+
+.stat-box .s-val {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 20px;
+}
+
+/* Recent readings */
+.recent-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.recent-title {
+  font-size: 11px;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 14px;
+}
+
+.reading-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.reading-item:last-child { border-bottom: none; }
+
+.reading-time {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  min-width: 50px;
+}
+
+.reading-val {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.reading-bar-wrap {
+  flex: 1;
+  margin: 0 14px;
+}
+
+.reading-bar-bg {
+  background: rgba(255,255,255,0.06);
+  border-radius: 3px;
+  height: 3px;
+  overflow: hidden;
+}
+
+.reading-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s;
+}
+
+/* ===== HISTORY SCREEN ===== */
+.history-content {
+  padding: 0 20px 24px;
+  flex: 1;
+}
+
+.period-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.period-tab {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text2);
+  transition: all 0.2s;
+  font-family: 'Outfit', sans-serif;
+}
+
+.period-tab.active {
+  background: rgba(0,229,160,0.12);
+  border-color: rgba(0,229,160,0.3);
+  color: var(--green);
+}
+
+.history-chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+
+.history-chart-wrap {
+  position: relative;
+  height: 220px;
+}
+
+.legend-row {
+  display: flex;
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.legend-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+
+/* ===== LOADING ===== */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  transition: opacity 0.5s;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 32px;
+  letter-spacing: 4px;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, var(--green), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.loading-sub {
+  font-size: 12px;
+  color: var(--text3);
+  margin-bottom: 40px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.loading-bar-bg {
+  width: 120px;
+  height: 2px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.loading-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--blue));
+  border-radius: 2px;
+  animation: loadAnim 1.5s ease-in-out infinite;
+}
+
+@keyframes loadAnim {
+  0% { width: 0%; margin-left: 0; }
+  50% { width: 60%; margin-left: 20%; }
+  100% { width: 0%; margin-left: 100%; }
+}
+
+/* ===== ERROR ===== */
+.error-banner {
+  margin: 10px 20px 0;
+  padding: 10px 14px;
+  background: rgba(255,77,109,0.1);
+  border: 1px solid rgba(255,77,109,0.2);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--red);
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-logo">AIRMON</div>
+  <div class="loading-sub">stație portabilă · ESP32</div>
+  <div class="loading-bar-bg"><div class="loading-bar-fill"></div></div>
+</div>
+
+<!-- ===== SCREEN: MAIN ===== -->
+<div class="screen active" id="screenMain">
+  <div class="status-bar">
+    <div class="status-title">AirMon</div>
+    <div class="live-badge"><div class="live-dot"></div><span id="mainLiveText">Live</span></div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-time" id="heroTime">—</div>
+    <div class="hero-location">
+      <span style="font-size:14px">📍</span>
+      <div class="hero-location-text">Monitorizare Exterioară</div>
+    </div>
+
+    <!-- Air quality hero -->
+    <div class="aqi-hero" onclick="navigate('screenAir')">
+      <div class="aqi-top">
+        <div class="aqi-label">Calitate Aer</div>
+        <div class="aqi-arrow">›</div>
+      </div>
+      <div class="aqi-big" id="aqiBig">—</div>
+      <div class="aqi-desc" id="aqiDesc">Se încarcă...</div>
+      <div class="aqi-progress">
+        <div class="aqi-progress-fill" id="aqiFill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="error-banner" id="errorBanner">⚠ Nu s-au putut încărca datele. Verifică conexiunea ESP32.</div>
+
+  <!-- Temp & Humidity -->
+  <div class="metrics-row">
+    <div class="metric-tile temp-tile" onclick="navigate('screenTemp')">
+      <span class="tile-icon">🌡️</span>
+      <div class="tile-label">Temperatură</div>
+      <div class="tile-value" id="mainTemp">—<span class="tile-unit">°C</span></div>
+      <div class="tile-sub" id="mainTempTrend">—</div>
+      <div class="tile-tap">tap ›</div>
+    </div>
+    <div class="metric-tile hum-tile" onclick="navigate('screenHum')">
+      <span class="tile-icon">💧</span>
+      <div class="tile-label">Umiditate</div>
+      <div class="tile-value" id="mainHum">—<span class="tile-unit">%</span></div>
+      <div class="tile-sub" id="mainHumTrend">—</div>
+      <div class="tile-tap">tap ›</div>
+    </div>
+  </div>
+
+  <!-- Battery -->
+  <div class="battery-row">
+    <div class="bat-icon" id="batIcon">🔋</div>
+    <div class="bat-info">
+      <div class="bat-label">Baterie</div>
+      <div class="bat-value" id="batValue">—%</div>
+    </div>
+    <div class="bat-bar-wrap">
+      <div class="bat-bar-bg">
+        <div class="bat-bar-fill" id="batFill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History button -->
+  <div class="history-btn" onclick="navigate('screenHistory')">
+    <div class="history-btn-left">
+      <div class="history-btn-icon">📊</div>
+      <div class="history-btn-text">
+        <div class="label">Istoric & Tendințe</div>
+        <div class="sub">Grafic combinat — ultimele 30 zile</div>
+      </div>
+    </div>
+    <div class="history-btn-arrow">›</div>
+  </div>
+
+  <div class="refresh-row" id="refreshRow">
+    actualizare automată • 30s
+  </div>
+</div>
+
+<!-- ===== SCREEN: TEMPERATURE ===== -->
+<div class="screen" id="screenTemp">
+  <div class="back-btn" onclick="goBack()">← Înapoi</div>
+  <div class="detail-content">
+    <div class="detail-hero">
+      <div style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:8px;text-transform:uppercase;letter-spacing:1.5px">Temperatură</div>
+      <div class="detail-big-value" style="color:var(--orange)" id="detailTemp">—<span class="detail-unit">°C</span></div>
+      <div class="detail-status" id="detailTempStatus">—</div>
+      <div class="detail-updated" id="detailTempTime">—</div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-title">Evoluție azi (00:00 → acum)</div>
+      <div class="chart-wrap"><canvas id="chartTemp"></canvas></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="s-label">Min</div>
+        <div class="s-val" id="tempMin" style="color:var(--blue)">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">Med</div>
+        <div class="s-val" id="tempAvg">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">Max</div>
+        <div class="s-val" id="tempMax" style="color:var(--orange)">—</div>
+      </div>
+    </div>
+
+    <div class="recent-card">
+      <div class="recent-title">Ultimele măsurători</div>
+      <div id="tempReadings"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN: HUMIDITY ===== -->
+<div class="screen" id="screenHum">
+  <div class="back-btn" onclick="goBack()">← Înapoi</div>
+  <div class="detail-content">
+    <div class="detail-hero">
+      <div style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:8px;text-transform:uppercase;letter-spacing:1.5px">Umiditate</div>
+      <div class="detail-big-value" style="color:var(--blue)" id="detailHum">—<span class="detail-unit">%</span></div>
+      <div class="detail-status" id="detailHumStatus">—</div>
+      <div class="detail-updated" id="detailHumTime">—</div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-title">Evoluție azi (00:00 → acum)</div>
+      <div class="chart-wrap"><canvas id="chartHum"></canvas></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="s-label">Min</div>
+        <div class="s-val" id="humMin" style="color:var(--blue)">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">Med</div>
+        <div class="s-val" id="humAvg">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">Max</div>
+        <div class="s-val" id="humMax" style="color:var(--orange)">—</div>
+      </div>
+    </div>
+
+    <div class="recent-card">
+      <div class="recent-title">Ultimele măsurători</div>
+      <div id="humReadings"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN: AIR ===== -->
+<div class="screen" id="screenAir">
+  <div class="back-btn" onclick="goBack()">← Înapoi</div>
+  <div class="detail-content">
+    <div class="detail-hero">
+      <div style="font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:8px;text-transform:uppercase;letter-spacing:1.5px">Calitate Aer</div>
+      <div class="detail-big-value" id="detailAirVal" style="color:var(--green)">—</div>
+      <div class="detail-status" id="detailAirStatus">—</div>
+      <div class="detail-updated" id="detailAirTime">—</div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-card-title">Evoluție azi (00:00 → acum)</div>
+      <div class="chart-wrap"><canvas id="chartAir"></canvas></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="s-label">Min</div>
+        <div class="s-val" id="airMin" style="color:var(--green)">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">Med</div>
+        <div class="s-val" id="airAvg">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">Max</div>
+        <div class="s-val" id="airMax" style="color:var(--red)">—</div>
+      </div>
+    </div>
+
+    <div class="recent-card">
+      <div class="recent-title">Ultimele măsurători</div>
+      <div id="airReadings"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SCREEN: HISTORY ===== -->
+<div class="screen" id="screenHistory">
+  <div class="back-btn" onclick="goBack()">← Înapoi</div>
+  <div class="history-content">
+    <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:22px;margin-bottom:4px">Istoric</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:20px">Evoluție parametri în timp</div>
+
+    <div class="period-tabs">
+      <button class="period-tab active" onclick="setHistoryPeriod(7, this)">7 zile</button>
+      <button class="period-tab" onclick="setHistoryPeriod(14, this)">14 zile</button>
+      <button class="period-tab" onclick="setHistoryPeriod(30, this)">30 zile</button>
+    </div>
+
+    <div class="history-chart-card">
+      <div style="font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px">Temperatură + Umiditate + Aer</div>
+      <div class="history-chart-wrap"><canvas id="chartHistory"></canvas></div>
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>Temperatură</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Umiditate</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Aer (rel.)</div>
+      </div>
+    </div>
+
+    <div class="recent-card">
+      <div class="recent-title">Rezumat zilnic</div>
+      <div id="historyTable"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== CONFIG =====
+const CHANNEL = '3307217';
+const READ_KEY = 'P900UMAP0SKJKGO1';
+const BASE = `https://api.thingspeak.com/channels/${CHANNEL}/feeds.json`;
+
+// ===== STATE =====
+let currentScreen = 'screenMain';
+let allFeeds = [];
+let todayFeeds = [];
+let charts = {};
+
+// ===== NAVIGATION =====
+function navigate(screenId) {
+  const from = document.getElementById(currentScreen);
+  const to = document.getElementById(screenId);
+  from.classList.remove('active');
+  from.classList.add('slide-back');
+  setTimeout(() => from.classList.remove('slide-back'), 300);
+  to.classList.add('active');
+  currentScreen = screenId;
+
+  if (screenId === 'screenTemp') renderDetailScreen('temp');
+  if (screenId === 'screenHum')  renderDetailScreen('hum');
+  if (screenId === 'screenAir')  renderDetailScreen('air');
+  if (screenId === 'screenHistory') renderHistoryScreen(7);
+}
+
+function goBack() {
+  const from = document.getElementById(currentScreen);
+  from.classList.remove('active');
+  const main = document.getElementById('screenMain');
+  main.classList.add('active');
+  currentScreen = 'screenMain';
+}
+
+// ===== TIME =====
+function updateClock() {
+  const now = new Date();
+  document.getElementById('heroTime').textContent =
+    now.toLocaleDateString('ro-RO', {weekday:'long', day:'numeric', month:'long'}) + ' · ' +
+    now.toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===== CHART DEFAULTS =====
+function makeChart(canvasId, color, label, yMin, yMax) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return null;
+  if (charts[canvasId]) { charts[canvasId].destroy(); }
+  charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [{
+        label,
+        data: [],
+        borderColor: color,
+        backgroundColor: color + '15',
+        borderWidth: 2,
+        pointRadius: 1.5,
+        pointHoverRadius: 5,
+        pointBackgroundColor: color,
+        fill: true,
+        tension: 0.4,
+        spanGaps: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0f1521',
+          titleColor: '#6b7fa3',
+          bodyColor: '#f0f4ff',
+          borderColor: 'rgba(255,255,255,0.08)',
+          borderWidth: 1,
+          padding: 10
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          ticks: { color: '#3a4a6a', font: { size: 9, family: 'JetBrains Mono' }, maxTicksLimit: 8 }
+        },
+        y: {
+          min: yMin, max: yMax,
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          ticks: { color: '#6b7fa3', font: { size: 10 } }
+        }
+      }
+    }
+  });
+  return charts[canvasId];
+}
+
+// ===== AIR QUALITY HELPERS =====
+function getAirInfo(val) {
+  if (val < 300)  return { status: 'Excelent',  color: '#00e5a0', pct: 12, desc: 'Aer curat — condiții perfecte' };
+  if (val < 700)  return { status: 'Bun',        color: '#4ade80', pct: 30, desc: 'Calitate bună a aerului' };
+  if (val < 1200) return { status: 'Moderat',    color: '#ffd166', pct: 55, desc: 'Calitate moderată — ventilează' };
+  if (val < 2000) return { status: 'Slab',       color: '#ff8c42', pct: 75, desc: 'Calitate slabă — evită efort intens' };
+  return           { status: 'Periculos',         color: '#ff4d6d', pct: 95, desc: 'Calitate foarte slabă!' };
+}
+
+function getTempStatus(t) {
+  if (t < 0)   return 'Îngheț ❄️';
+  if (t < 10)  return 'Foarte rece 🥶';
+  if (t < 18)  return 'Rece 🌬️';
+  if (t < 25)  return 'Confortabil 😊';
+  if (t < 32)  return 'Cald ☀️';
+  return 'Caniculă 🥵';
+}
+
+function getHumStatus(h) {
+  if (h < 20)  return 'Foarte uscat 🏜️';
+  if (h < 40)  return 'Uscat';
+  if (h < 60)  return 'Confortabil 👌';
+  if (h < 80)  return 'Umed';
+  return 'Foarte umed 💦';
+}
+
+// ===== FETCH DATA =====
+async function fetchFeeds(results = 200, days = null) {
+  let url = `${BASE}?api_key=${READ_KEY}&results=${results}`;
+  if (days) {
+    const start = new Date();
+    start.setDate(start.getDate() - days);
+    url = `${BASE}?api_key=${READ_KEY}&start=${start.toISOString()}&results=1000`;
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Fetch failed');
+  const data = await res.json();
+  return data.feeds || [];
+}
+
+async function fetchTodayFeeds() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const url = `${BASE}?api_key=${READ_KEY}&start=${today.toISOString()}&results=800`;
+  const res = await fetch(url);
+  const data = await res.json();
+  return data.feeds || [];
+}
+
+// ===== MAIN SCREEN =====
+async function loadMain() {
+  try {
+    const feeds = await fetchFeeds(100);
+    if (!feeds.length) throw new Error('No data');
+    allFeeds = feeds;
+
+    const last = feeds[feeds.length - 1];
+    const temp = parseFloat(last.field1) || 0;
+    const hum  = parseFloat(last.field2) || 0;
+    const air  = parseFloat(last.field3) || 0;
+    const bat  = parseFloat(last.field4) || 0;
+
+    // Temp
+    document.getElementById('mainTemp').innerHTML = `${temp.toFixed(1)}<span class="tile-unit">°C</span>`;
+
+    // Hum
+    document.getElementById('mainHum').innerHTML = `${hum.toFixed(0)}<span class="tile-unit">%</span>`;
+
+    // Trends
+    if (feeds.length >= 5) {
+      const prev = feeds[feeds.length - 5];
+      const tDiff = temp - (parseFloat(prev.field1) || temp);
+      const hDiff = hum  - (parseFloat(prev.field2) || hum);
+      document.getElementById('mainTempTrend').textContent =
+        tDiff > 0.2 ? `↑ +${tDiff.toFixed(1)}°` : tDiff < -0.2 ? `↓ ${tDiff.toFixed(1)}°` : '→ stabil';
+      document.getElementById('mainHumTrend').textContent =
+        hDiff > 1 ? `↑ +${hDiff.toFixed(0)}%` : hDiff < -1 ? `↓ ${hDiff.toFixed(0)}%` : '→ stabil';
+    }
+
+    // AQI
+    const info = getAirInfo(air);
+    document.getElementById('aqiBig').textContent = info.status;
+    document.getElementById('aqiBig').style.color = info.color;
+    document.getElementById('aqiDesc').textContent = info.desc;
+    document.getElementById('aqiFill').style.width = info.pct + '%';
+    document.getElementById('aqiFill').style.background = `linear-gradient(90deg, ${info.color}, ${info.color}88)`;
+
+    // Battery
+    const batPct = Math.min(100, Math.max(0, Math.round(bat)));
+    document.getElementById('batValue').textContent = batPct + '%';
+    document.getElementById('batFill').style.width = batPct + '%';
+    document.getElementById('batFill').style.background =
+      batPct > 50 ? 'var(--green)' : batPct > 20 ? 'var(--yellow)' : 'var(--red)';
+    document.getElementById('batValue').style.color =
+      batPct > 20 ? 'var(--text)' : 'var(--red)';
+    document.getElementById('batIcon').textContent = batPct > 20 ? '🔋' : '⚠️';
+
+    // Live time
+    const d = new Date(last.created_at);
+    const diff = Math.round((Date.now() - d.getTime()) / 60000);
+    document.getElementById('mainLiveText').textContent = diff < 2 ? 'Live' : `${diff}m ago`;
+
+    document.getElementById('errorBanner').style.display = 'none';
+    document.getElementById('refreshRow').textContent = `actualizat ${d.toLocaleTimeString('ro-RO', {hour:'2-digit',minute:'2-digit'})} · auto 30s`;
+
+  } catch(e) {
+    document.getElementById('errorBanner').style.display = 'block';
+    document.getElementById('mainLiveText').textContent = 'Offline';
+  }
+}
+
+// ===== DETAIL SCREENS =====
+async function renderDetailScreen(type) {
+  try {
+    const feeds = await fetchTodayFeeds();
+    todayFeeds = feeds;
+
+    const fieldMap = { temp: 'field1', hum: 'field2', air: 'field3' };
+    const field = fieldMap[type];
+    const vals = feeds.map(f => parseFloat(f[field])).filter(v => !isNaN(v));
+    const labels = feeds.map(f => {
+      const d = new Date(f.created_at);
+      return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+    });
+
+    if (!vals.length) return;
+
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const avg = vals.reduce((a,b) => a+b, 0) / vals.length;
+    const last = vals[vals.length - 1];
+    const lastFeed = feeds[feeds.length - 1];
+    const lastTime = new Date(lastFeed.created_at);
+
+    if (type === 'temp') {
+      document.getElementById('detailTemp').innerHTML = `${last.toFixed(1)}<span class="detail-unit">°C</span>`;
+      document.getElementById('detailTempStatus').textContent = getTempStatus(last);
+      document.getElementById('detailTempTime').textContent = `Ultima citire: ${lastTime.toLocaleTimeString('ro-RO')}`;
+      document.getElementById('tempMin').textContent = min.toFixed(1) + '°';
+      document.getElementById('tempAvg').textContent = avg.toFixed(1) + '°';
+      document.getElementById('tempMax').textContent = max.toFixed(1) + '°';
+      const c = makeChart('chartTemp', '#ff8c42', 'Temperatură');
+      if (c) { c.data.labels = labels; c.data.datasets[0].data = feeds.map(f => parseFloat(f.field1) || null); c.update(); }
+      renderReadings('tempReadings', feeds.slice(-8).reverse(), 'field1', '°C', '#ff8c42', min, max);
+    }
+
+    if (type === 'hum') {
+      document.getElementById('detailHum').innerHTML = `${last.toFixed(0)}<span class="detail-unit">%</span>`;
+      document.getElementById('detailHumStatus').textContent = getHumStatus(last);
+      document.getElementById('detailHumTime').textContent = `Ultima citire: ${lastTime.toLocaleTimeString('ro-RO')}`;
+      document.getElementById('humMin').textContent = min.toFixed(0) + '%';
+      document.getElementById('humAvg').textContent = avg.toFixed(0) + '%';
+      document.getElementById('humMax').textContent = max.toFixed(0) + '%';
+      const c = makeChart('chartHum', '#3b9eff', 'Umiditate', 0, 100);
+      if (c) { c.data.labels = labels; c.data.datasets[0].data = feeds.map(f => parseFloat(f.field2) || null); c.update(); }
+      renderReadings('humReadings', feeds.slice(-8).reverse(), 'field2', '%', '#3b9eff', min, max);
+    }
+
+    if (type === 'air') {
+      const info = getAirInfo(last);
+      document.getElementById('detailAirVal').textContent = last.toFixed(0);
+      document.getElementById('detailAirVal').style.color = info.color;
+      document.getElementById('detailAirStatus').textContent = info.status + ' — ' + info.desc;
+      document.getElementById('detailAirTime').textContent = `Ultima citire: ${lastTime.toLocaleTimeString('ro-RO')}`;
+      document.getElementById('airMin').textContent = min.toFixed(0);
+      document.getElementById('airAvg').textContent = avg.toFixed(0);
+      document.getElementById('airMax').textContent = max.toFixed(0);
+      const c = makeChart('chartAir', '#00e5a0', 'Calitate aer');
+      if (c) { c.data.labels = labels; c.data.datasets[0].data = feeds.map(f => parseFloat(f.field3) || null); c.update(); }
+      renderReadings('airReadings', feeds.slice(-8).reverse(), 'field3', '', '#00e5a0', min, max);
+    }
+
+  } catch(e) {
+    console.error('Detail error:', e);
+  }
+}
+
+function renderReadings(containerId, feeds, field, unit, color, min, max) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const range = max - min || 1;
+  container.innerHTML = feeds.map(f => {
+    const val = parseFloat(f[field]);
+    if (isNaN(val)) return '';
+    const d = new Date(f.created_at);
+    const time = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+    const pct = Math.round(((val - min) / range) * 100);
+    return `<div class="reading-item">
+      <div class="reading-time">${time}</div>
+      <div class="reading-bar-wrap">
+        <div class="reading-bar-bg">
+          <div class="reading-bar-fill" style="width:${pct}%;background:${color}"></div>
+        </div>
+      </div>
+      <div class="reading-val" style="color:${color}">${val.toFixed(1)}${unit}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== HISTORY SCREEN =====
+let historyChart = null;
+
+async function renderHistoryScreen(days) {
+  try {
+    const feeds = await fetchFeeds(1000, days);
+    if (!feeds.length) return;
+
+    // Group by day - take max results per day = 50 points spread across period
+    const step = Math.max(1, Math.floor(feeds.length / 60));
+    const sampled = feeds.filter((_, i) => i % step === 0);
+
+    const labels = sampled.map(f => {
+      const d = new Date(f.created_at);
+      return `${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}`;
+    });
+
+    const temps = sampled.map(f => parseFloat(f.field1) || null);
+    const hums  = sampled.map(f => parseFloat(f.field2) || null);
+    const airs  = sampled.map(f => {
+      const v = parseFloat(f.field3);
+      if (isNaN(v)) return null;
+      // Normalize air to 0-100 scale for combined chart
+      return Math.min(100, Math.round((v / 4000) * 100));
+    });
+
+    const ctx = document.getElementById('chartHistory');
+    if (historyChart) { historyChart.destroy(); }
+
+    historyChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Temperatură',
+            data: temps,
+            borderColor: '#ff8c42',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.4,
+            spanGaps: true
+          },
+          {
+            label: 'Umiditate',
+            data: hums,
+            borderColor: '#3b9eff',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.4,
+            spanGaps: true
+          },
+          {
+            label: 'Aer (rel.)',
+            data: airs,
+            borderColor: '#00e5a0',
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.4,
+            spanGaps: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f1521',
+            titleColor: '#6b7fa3',
+            bodyColor: '#f0f4ff',
+            borderColor: 'rgba(255,255,255,0.08)',
+            borderWidth: 1,
+            padding: 10
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(255,255,255,0.03)' },
+            ticks: { color: '#3a4a6a', font: { size: 9, family: 'JetBrains Mono' }, maxTicksLimit: 10 }
+          },
+          y: {
+            grid: { color: 'rgba(255,255,255,0.03)' },
+            ticks: { color: '#6b7fa3', font: { size: 10 } }
+          }
+        }
+      }
+    });
+
+    // Daily summary table
+    renderDailySummary(feeds);
+
+  } catch(e) {
+    console.error('History error:', e);
+  }
+}
+
+function renderDailySummary(feeds) {
+  const byDay = {};
+  feeds.forEach(f => {
+    const d = new Date(f.created_at);
+    const key = `${d.getFullYear()}-${(d.getMonth()+1).toString().padStart(2,'0')}-${d.getDate().toString().padStart(2,'0')}`;
+    if (!byDay[key]) byDay[key] = { temps: [], hums: [], airs: [] };
+    const t = parseFloat(f.field1);
+    const h = parseFloat(f.field2);
+    const a = parseFloat(f.field3);
+    if (!isNaN(t)) byDay[key].temps.push(t);
+    if (!isNaN(h)) byDay[key].hums.push(h);
+    if (!isNaN(a)) byDay[key].airs.push(a);
+  });
+
+  const keys = Object.keys(byDay).sort().reverse().slice(0, 10);
+  const container = document.getElementById('historyTable');
+  container.innerHTML = keys.map(key => {
+    const day = byDay[key];
+    const avgT = day.temps.length ? (day.temps.reduce((a,b)=>a+b,0)/day.temps.length).toFixed(1) : '—';
+    const avgH = day.hums.length  ? (day.hums.reduce((a,b)=>a+b,0)/day.hums.length).toFixed(0)  : '—';
+    const avgA = day.airs.length  ? (day.airs.reduce((a,b)=>a+b,0)/day.airs.length).toFixed(0)  : '—';
+    const parts = key.split('-');
+    const dateStr = `${parts[2]}/${parts[1]}`;
+    const info = getAirInfo(parseFloat(avgA) || 0);
+    return `<div class="reading-item">
+      <div class="reading-time">${dateStr}</div>
+      <div class="history-values" style="display:flex;gap:14px;font-size:12px">
+        <div style="text-align:center">
+          <div style="font-size:10px;color:var(--text3)">°C</div>
+          <div style="font-weight:700;color:var(--orange)">${avgT}</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:10px;color:var(--text3)">Umid</div>
+          <div style="font-weight:700;color:var(--blue)">${avgH}%</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:10px;color:var(--text3)">Aer</div>
+          <div style="font-weight:700;color:${info.color}">${info.status}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setHistoryPeriod(days, btn) {
+  document.querySelectorAll('.period-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistoryScreen(days);
+}
+
+// ===== INIT =====
+async function init() {
+  await loadMain();
+  document.getElementById('loadingOverlay').classList.add('hidden');
+  setInterval(loadMain, 30000);
+}
+
+init();
+</script>
+</body>
+</html>
